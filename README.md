@@ -43,3 +43,7 @@ Interactive mode uses a mouse-reporting terminal such as Windows Terminal. Space
 also works in terminals that intercept clicks. On Unix the app uses `stty`.
 Use `--once` for a plain-text snapshot. Redirected output also selects snapshot
 mode. Set `NO_COLOR` for monochrome interactive art.
+
+## License
+
+MIT. See [LICENSE](LICENSE).

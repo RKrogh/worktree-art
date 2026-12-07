@@ -10,6 +10,13 @@
     <PackageId>WorktreeArt</PackageId>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <Version>0.1.0</Version>
+    <Authors>Robert Krogh</Authors>
+    <Description>Draws a recognizable picture in the terminal for each Git worktree.</Description>
+    <PackageTags>git;worktree;terminal;ascii-art;dotnet-tool</PackageTags>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageProjectUrl>https://github.com/RKrogh/worktreeart</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/RKrogh/worktreeart.git</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
   </PropertyGroup>
   <ItemGroup>
     <None Update="README.md" Pack="true" PackagePath="/" />
