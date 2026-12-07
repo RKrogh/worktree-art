@@ -9,7 +9,7 @@
     <ToolCommandName>worktree-art</ToolCommandName>
     <PackageId>WorktreeArt</PackageId>
     <PackageReadmeFile>README.md</PackageReadmeFile>
-    <Version>0.1.0</Version>
+    <Version>0.2.0</Version>
     <Authors>Robert Krogh</Authors>
     <Description>Draws a recognizable picture in the terminal for each Git worktree.</Description>
     <PackageTags>git;worktree;terminal;ascii-art;dotnet-tool</PackageTags>
