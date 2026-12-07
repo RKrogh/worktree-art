@@ -12,6 +12,8 @@ internal record struct InputEvent(InputKind Kind, int X = 0, int Y = 0);
 internal sealed class Terminal : IDisposable
 {
     private readonly Action restore;
+    private readonly List<PosixSignalRegistration> signals = [];
+    private int disposed;
     public BlockingCollection<InputEvent> Input { get; } = new();
 
     public Terminal()
@@ -19,6 +21,12 @@ internal sealed class Terminal : IDisposable
         restore = OperatingSystem.IsWindows() ? ConfigureWindows() : ConfigureUnix();
         try
         {
+            // Put the terminal back if the process is stopped from outside, such as
+            // `kill`, a closed SSH session or a closed console window. Q and Ctrl+C
+            // arrive as input and leave through the normal path.
+            foreach (var signal in new[] { PosixSignal.SIGTERM, PosixSignal.SIGHUP, PosixSignal.SIGQUIT })
+                signals.Add(PosixSignalRegistration.Create(signal, _ => DisposeOnShutdown()));
+            AppDomain.CurrentDomain.ProcessExit += OnProcessExit;
             Console.Write("\x1b[?1049h\x1b[?25l\x1b[?1000h\x1b[?1006h");
             new Thread(ReadInput) { IsBackground = true }.Start();
         }
@@ -29,10 +37,24 @@ internal sealed class Terminal : IDisposable
         }
     }
 
+    // Safe to call more than once and from a signal handler thread.
     public void Dispose()
     {
+        if (Interlocked.Exchange(ref disposed, 1) != 0) return;
+        AppDomain.CurrentDomain.ProcessExit -= OnProcessExit;
+        foreach (var signal in signals) signal.Dispose();
         try { Console.Write("\x1b[0m\x1b[?1006l\x1b[?1000l\x1b[?25h\x1b[?1049l"); }
+        catch (IOException) { /* The terminal may already be gone. */ }
         finally { restore(); }
+    }
+
+    private void OnProcessExit(object? sender, EventArgs e) => DisposeOnShutdown();
+
+    // The process is ending anyway: a failed restore must not crash the signal thread.
+    private void DisposeOnShutdown()
+    {
+        try { Dispose(); }
+        catch (Exception error) when (error is IOException or Win32Exception) { }
     }
 
     private void ReadInput()
