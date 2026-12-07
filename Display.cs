@@ -51,7 +51,11 @@ internal static class Display
     private static (int, int, int, int) Draw(Icon icon, int[] colors, string label, int width, int height, double progress, bool showHints)
     {
         if (width < 2 || height < 1) return default;
-        var buffer = new StringBuilder("\x1b[2J");
+        // Synchronized output (mode 2026) asks the terminal to show the frame in one go.
+        // Each row is erased just before it is redrawn instead of clearing the whole
+        // screen first, so terminals without mode 2026 never show a blank frame.
+        var buffer = new StringBuilder("\x1b[?2026h");
+        var drawn = new bool[height + 1];
         int columns = icon.Rows.Max(line => line.Length);
         int usableWidth = width - 1;
         var lines = WrapCaption(label, usableWidth);
@@ -78,6 +82,7 @@ internal static class Display
         {
             string row = icon.Rows[(int)((y + 0.5) * icon.Rows.Length / artHeight)];
             int previous = -1;
+            Erase(top + y);
             Move(Math.Max(1, left), top + y);
             for (int x = Math.Max(0, 1 - left); x < artWidth && left + x <= width; x++)
             {
@@ -98,28 +103,41 @@ internal static class Display
         for (int i = 0; i < captionRows; i++)
             Caption(lines[i], top + artHeight + gap + i);
         if (drawHint) Caption(hint, height);
+        for (int y = 1; y <= height; y++)
+            if (!drawn[y]) Erase(y);
+        buffer.Append("\x1b[?2026l");
         Console.Write(buffer);
         return (left, top, left + artWidth - 1, top + artHeight - 1);
 
         void Move(int x, int y) => buffer.Append($"\x1b[{y};{x}H");
+        void Erase(int y)
+        {
+            if (y < 1 || y > height) return;
+            drawn[y] = true;
+            Move(1, y);
+            buffer.Append("\x1b[2K");
+        }
         void Caption(string text, int y)
         {
-            Move((width - text.Length) / 2 + 1, y);
+            Erase(y);
+            Move(Math.Max(1, (width - TextWidth.Of(text)) / 2 + 1), y);
             buffer.Append(text);
         }
     }
 
     private static List<string> WrapCaption(string label, int width)
     {
-        if (label.Length <= width) return [label];
+        if (TextWidth.Of(label) <= width) return [label];
         List<string> lines = [];
         foreach (var part in label.Split(" / ", 2, StringSplitOptions.None))
         {
             string rest = part;
-            while (rest.Length > width)
+            while (TextWidth.Fit(rest, width) is int fit && fit < rest.Length)
             {
-                int boundary = rest[..width].LastIndexOfAny(['/', '-', '_', ' ']);
-                int count = boundary >= 0 ? boundary + 1 : width;
+                int boundary = rest[..fit].LastIndexOfAny(['/', '-', '_', ' ']);
+                int count = boundary >= 0 ? boundary + 1 : fit;
+                // A wide character in a one-cell pane still has to go somewhere.
+                if (count == 0) count = char.IsSurrogatePair(rest, 0) ? 2 : 1;
                 lines.Add(rest[..count].TrimEnd());
                 rest = rest[count..];
             }
