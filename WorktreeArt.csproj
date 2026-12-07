@@ -14,8 +14,8 @@
     <Description>Draws a recognizable picture in the terminal for each Git worktree.</Description>
     <PackageTags>git;worktree;terminal;ascii-art;dotnet-tool</PackageTags>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
-    <PackageProjectUrl>https://github.com/RKrogh/worktreeart</PackageProjectUrl>
-    <RepositoryUrl>https://github.com/RKrogh/worktreeart.git</RepositoryUrl>
+    <PackageProjectUrl>https://github.com/RKrogh/worktree-art</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/RKrogh/worktree-art.git</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
   </PropertyGroup>
   <ItemGroup>
