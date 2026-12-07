@@ -18,7 +18,7 @@ To make the command available from other worktrees, install the local package on
 
 ```sh
 dotnet pack -c Release
-dotnet tool install --global WorktreeArt --version 0.1.0 --add-source ./bin/Release
+dotnet tool install --global WorktreeArt --version 0.2.0 --add-source ./bin/Release
 ```
 
 The global tool directory must be on your PATH. Run the command from any directory
